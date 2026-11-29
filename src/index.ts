@@ -30,6 +30,7 @@ import type { AgentRunner } from "./agents.js";
 import { GoogleApi, GoogleAuth, GoogleError, type Fetch } from "./google.js";
 import { OutboundGate } from "./outbound.js";
 import { GoDaddyClient } from "./dns.js";
+import { SYNCI_SERVER, SynciClient, synciServer } from "./synci.js";
 import { DnsGate, dnsServer, DNS_SERVER } from "./dns-gate.js";
 import { BrowserSignupSubmitter } from "./signup.js";
 import { SignupGate, signupServer, SIGNUP_SERVER } from "./signup-gate.js";
@@ -267,6 +268,8 @@ export function buildApp(given: AppDeps) {
             new EaTools(googleApi, { permits: (job.permits ?? []).filter((p): p is EaPermit => p === "drafts" || p === "holds" || p === "send"), brief: job.brief, store: deps.store, bookingLink: bookingLink(deps.store), account: account(), jobId: job.id, replyTo: job.replyTo, outbound }),
           ),
         }
+      : job.kind === "money"
+        ? { [SYNCI_SERVER]: synciServer(new SynciClient()) }
       : job.kind === "dns"
         ? { [DNS_SERVER]: dnsServer({ client: dnsClient, gate: dns, permit: job.permits?.includes("dns") === true, jobId: job.id, replyTo: job.replyTo }) }
       : // Only an engineer job the chief gave the create_repo permit (Paul asked in chat) gets the tool.

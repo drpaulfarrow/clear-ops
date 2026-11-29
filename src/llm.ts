@@ -236,6 +236,8 @@ export function modelLine(): string {
  * else uses the default provider (open models on OpenRouter when its key is set).
  */
 export function runRoute(job: { kind: string; title?: string }, specModel: string): { model: string; provider?: "anthropic" } {
+  // The money worker reads bank data: Claude on Anthropic directly, never open models, whatever the default provider is.
+  if (job.kind === "money") return { model: config.models.money, provider: "anthropic" };
   if (job.kind !== "ea") return { model: specModel };
   if (isFollowUpJob(job)) return { model: config.models.worker };
   return { model: config.models.ea, provider: "anthropic" };

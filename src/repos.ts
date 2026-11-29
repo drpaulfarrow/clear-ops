@@ -141,7 +141,7 @@ export function redact(text: string, token = process.env.GH_TOKEN ?? ""): string
     .replace(/\bAKIA[0-9A-Z]{16}\b/g, "***")
     .replace(/\bAIza[0-9A-Za-z_-]{30,}/g, "***");
   out = out.replace(/\b(Bearer|sso-key) +[\w.~+/=:-]{6,}/gi, "$1 ***");
-  for (const t of [token, process.env.GODADDY_API_TOKEN ?? "", ...repoTokens.secrets(repoRegistry.aliases())]) if (t.length >= 6) out = out.split(t).join("***");
+  for (const t of [token, process.env.GODADDY_API_TOKEN ?? "", process.env.SYNCI_API_TOKEN ?? "", ...repoTokens.secrets(repoRegistry.aliases())]) if (t.length >= 6) out = out.split(t).join("***");
   return out;
 }
 

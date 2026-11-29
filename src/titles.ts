@@ -48,6 +48,7 @@ const KIND_NAMES: Record<JobKind, string> = {
   dns: "DNS",
   advisor: "Pitch and strategy",
   prebid: "Prebid",
+  money: "Money",
 };
 
 /** Words a derived title should not end on. */

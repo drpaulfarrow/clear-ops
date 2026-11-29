@@ -508,6 +508,7 @@ export class JobRunner {
       const refused = perJobModelError(extra.model);
       if (refused) throw new Error(refused);
       if (kind === "ea") throw new Error("The executive assistant always runs on Claude on Anthropic's API directly, so its model cannot be pinned for a job.");
+      if (kind === "money") throw new Error("The money worker always runs on Claude on Anthropic's API directly, so its model cannot be pinned for a job.");
       extra.model = extra.model.trim();
     }
     if (extra.reviewOnly !== undefined) {

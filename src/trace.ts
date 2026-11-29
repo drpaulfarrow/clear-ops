@@ -53,7 +53,7 @@ export interface TraceLine {
 }
 
 /** Kinds whose tools read Paul's mail, calendar, CV facts or zones: names and outcomes only. */
-export const PRIVATE_KINDS: JobKind[] = ["ea", "cv", "dns"];
+export const PRIVATE_KINDS: JobKind[] = ["ea", "cv", "dns", "money"];
 
 /** Built-in tools whose input and output are ordinary engineering text and may be excerpted. */
 const DETAILED_TOOLS = new Set(["Bash", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "Task", "TodoWrite", "NotebookEdit"]);

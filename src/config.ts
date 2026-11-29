@@ -268,6 +268,11 @@ export const config = {
      * open models (src/llm.ts `runRoute`). Follow-up nudge drafts are the exception and use WORKER_MODEL.
      */
     ea: process.env.EA_MODEL || "sonnet",
+    /**
+     * The money worker reads Paul's bank and card data through Synci. Like the executive assistant it runs
+     * on Claude on Anthropic's API directly (Paul's call, 29 Nov 2026), never on OpenRouter's open models.
+     */
+    money: process.env.MONEY_MODEL || "sonnet",
   },
   /** The design worker: what it looks at, its browser, model and spend cap per job. */
   design: {
@@ -367,6 +372,14 @@ export const config = {
     dailyCap: positive(process.env.OUTBOUND_DAILY_CAP, 10),
     maxRecipients: positive(process.env.OUTBOUND_MAX_RECIPIENTS, 10),
     ttlHours: positive(process.env.OUTBOUND_TTL_HOURS, 24),
+  },
+  /**
+   * Synci, read-only access to Paul's bank, card and investment accounts (src/synci.ts). The token is a Synci
+   * personal access token (Developers, API tokens) and exists only as a service secret.
+   */
+  synci: {
+    token: process.env.SYNCI_API_TOKEN ?? "",
+    base: (process.env.SYNCI_API_BASE || "https://api.synci.io").replace(/\/+$/, ""),
   },
   /**
    * GoDaddy DNS (src/dns.ts, src/dns-gate.ts). The token (or key and secret) exist only as service secrets; the

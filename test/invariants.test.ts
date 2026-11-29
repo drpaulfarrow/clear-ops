@@ -1278,7 +1278,7 @@ test("a document through the Instinct bridge is a private upload, validated befo
 test("usage figures are numbers only: never a prompt, a brief, an output or private content", () => {
   const tel = src("telemetry.ts");
   // The kinds that work over Paul's mail, calendar or uploads keep counts and drop tool names.
-  assert.match(tel, /export const PRIVATE_KINDS: JobKind\[\] = \["ea", "cv"\]/, "the private kinds must stay named in one place");
+  assert.match(tel, /export const PRIVATE_KINDS: JobKind\[\] = \["ea", "cv", "money"\]/, "the private kinds must stay named in one place");
   assert.match(tel, /const tools = i\.private \? undefined :/, "a private call record must never keep a tool name");
   // Nothing in the telemetry module reaches for a job's brief, its saved output or a file path.
   assert.doesNotMatch(tel, /\.brief\b|\.outputPath\b|readOutput\(/, "the figures must never read a brief or an output");

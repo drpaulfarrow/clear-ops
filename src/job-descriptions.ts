@@ -41,6 +41,7 @@ const KIND_NAMES: Record<JobKind, string> = {
   dns: "DNS agent",
   advisor: "pitch advisor",
   prebid: "Prebid expert",
+  money: "money analyst",
 };
 
 /** What each kind of worker does, in one short line, so "engineer, workforce" needs no decoding. */
@@ -58,6 +59,7 @@ const KIND_LINES: Record<JobKind, string> = {
   dns: "reads and prepares GoDaddy DNS changes for you to approve",
   advisor: "builds publisher, buyer and investor pitches in your voice",
   prebid: "answers Prebid questions from primary sources, inventing nothing",
+  money: "reads your bank and card data through Synci and answers money questions",
 };
 
 /**
