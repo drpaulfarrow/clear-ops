@@ -35,7 +35,7 @@ export type TelemetryRole = "chief" | "worker" | "engineer" | "maintainer" | "de
  * Kinds whose work touches Paul's mail, calendar or uploads. Their call records keep counts and never
  * tool names, so nothing derived from a mail, calendar entry or uploaded file can appear in a figure.
  */
-export const PRIVATE_KINDS: JobKind[] = ["ea", "cv"];
+export const PRIVATE_KINDS: JobKind[] = ["ea", "cv", "money"];
 
 export function isPrivateKind(kind: JobKind): boolean {
   return PRIVATE_KINDS.includes(kind);

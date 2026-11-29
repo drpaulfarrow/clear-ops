@@ -655,6 +655,7 @@ export function appWaiting(store: Store, gates: AppGates | undefined, now: numbe
 /** Why a job cannot be run again from the app on another model, or undefined when it can. */
 export function rerunRefusal(job: Job): string | undefined {
   if (job.kind === "ea") return "The executive assistant always runs on Claude, so it cannot be run on another model.";
+  if (job.kind === "money") return "The money worker reads your bank data and always runs on Claude, so it cannot be run on another model.";
   if (job.reviewOf || job.fixRound || job.designLoop) return "This job belongs to a review or design loop, which starts its own follow-ups.";
   if (job.origin || job.commission || job.importedRun || job.docSnapshot) return "This job was not started from your own chat, so it is not run again from here.";
   return undefined;

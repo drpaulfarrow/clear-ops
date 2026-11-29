@@ -6,7 +6,7 @@ import type { Job } from "./store.js";
  */
 
 /** Kinds whose outputs hold Paul's mail, calendar or personal documents, and an output with no job record cannot be classified: never copied. */
-export const EXCLUDED_KINDS = new Set(["ea", "cv", "unknown"]);
+export const EXCLUDED_KINDS = new Set(["ea", "cv", "money", "unknown"]);
 
 const FOLDERS: Record<string, string> = {
   design: "designs",

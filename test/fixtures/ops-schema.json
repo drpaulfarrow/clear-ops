@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "tools": [
     {
       "name": "cancel_job",
@@ -427,7 +427,8 @@
               "cv",
               "dns",
               "advisor",
-              "prebid"
+              "prebid",
+              "money"
             ],
             "type": "string"
           },
@@ -532,7 +533,8 @@
               "cv",
               "dns",
               "advisor",
-              "prebid"
+              "prebid",
+              "money"
             ],
             "type": "string"
           },
