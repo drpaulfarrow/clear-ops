@@ -144,6 +144,11 @@ const pullFetch = (async (url: string | URL, init?: RequestInit) => {
     pull.pr = { ...pull.pr, state: "closed", merged: true };
     return json({ merged: true });
   }
+  if (method === "PATCH") {
+    if (pull.mergeAnswer) return json(pull.mergeAnswer.body, pull.mergeAnswer.status);
+    pull.pr = { ...pull.pr, state: "closed", merged: false };
+    return json({ state: "closed" });
+  }
   if (u.includes("/pulls?state=open")) return pull.listAnswer ? json(pull.listAnswer.body, pull.listAnswer.status) : json(u.includes("/site/") ? [] : pull.list);
   if (u.includes("/check-runs")) return json({ check_runs: pull.checks });
   if (u.includes("/files")) return json(pull.files);
@@ -715,7 +720,7 @@ test("one job comes with its trace as stored, and an output only where the repor
 test("nine things under /app are not a GET, and the data module never writes", () => {
   const index = fs.readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
   const appRoutes = index.slice(index.indexOf("const appAuthz ="), index.indexOf("return { app, orchestrator"));
-  assert.deepEqual([...appRoutes.matchAll(/app\.(post|put|patch|delete)\(([^,]+),/g)].map((m) => `${m[1]} ${m[2]}`), ["post APP_SIGN_OUT_PATH", "post `${APP_PATH}/api/chat`", "post `${APP_PATH}/api/approvals`", "post `${APP_PATH}/api/jobs/:id/action`", "post `${APP_PATH}/api/pulls/:repo/:number/merge`", "post `${APP_PATH}/api/chats`", "post `${APP_PATH}/api/settings`", "post `${APP_PATH}/api/spaces`", "post `${APP_PATH}/api/voice`"]);
+  assert.deepEqual([...appRoutes.matchAll(/app\.(post|put|patch|delete)\(([^,]+),/g)].map((m) => `${m[1]} ${m[2]}`), ["post APP_SIGN_OUT_PATH", "post `${APP_PATH}/api/chat`", "post `${APP_PATH}/api/approvals`", "post `${APP_PATH}/api/jobs/:id/action`", "post `${APP_PATH}/api/pulls/:repo/:number/merge`", "post `${APP_PATH}/api/pulls/:repo/:number/close`", "post `${APP_PATH}/api/chats`", "post `${APP_PATH}/api/settings`", "post `${APP_PATH}/api/spaces`", "post `${APP_PATH}/api/voice`"]);
   assert.match(appRoutes, /if \(!under\(req\.path, APP_PATH\) \|\| APP_OPEN\.some/, "one gate over everything under /app");
   const data = fs.readFileSync(new URL("../src/app-data.ts", import.meta.url), "utf8");
   assert.doesNotMatch(data, /\.(updateJob|createJob|importJob|setSetting|setCapDays|setQueueHold|writeOutput|put[A-Z]\w*|update[A-Z]\w*|create[A-Z]\w*|disableSchedule|addNote)\(/);
@@ -2328,6 +2333,32 @@ test("the app shows pull requests to Paul only, and merges on his own tap from t
   assert.ok((await chatView(cookie)).messages.some((m) => m.text === said || m.html?.includes("Merged pull request #12")));
   assert.equal((await postApi("/pulls/self/12/merge", { sha: HEAD }, cookie)).status, 409, "a second tap finds it already merged");
   assert.equal(merges(), 1);
+});
+
+test("Close: Paul's own tap closes an open pull request on the commit he was shown, and writes nothing else", async () => {
+  resetPull();
+  const pulls = newPulls();
+  const writes = () => pull.calls.filter((c) => c.method !== "GET");
+  await assert.rejects(() => pulls.close("self", 12, "nope"), /refused/);
+  await assert.rejects(() => pulls.close("nowhere", 12, HEAD), /no such pull request/);
+  await assert.rejects(() => pulls.close("self", 12, "b".repeat(40)), /New commits were pushed/);
+  assert.equal(writes().length, 0);
+  // A pull request whose checks failed can still be closed: that is the point of it.
+  pull.checks = [{ name: "test", status: "completed", conclusion: "failure" }];
+  const done = await pulls.close("self", "12", HEAD);
+  assert.deepEqual(done, { text: "Closed pull request #12 on workforce from the app without merging: Add the thing.", url: SELF_PR });
+  assert.deepEqual(writes().map((c) => [c.method, c.url, c.body]), [["PATCH", "https://api.github.com/repos/drpaulfarrow/clear-ops/pulls/12", JSON.stringify({ state: "closed" })]]);
+  await assert.rejects(() => pulls.close("self", 12, HEAD), /already closed/);
+  // GitHub refusing is passed on, and a reply that does not say closed is not taken as closed.
+  resetPull();
+  pull.mergeAnswer = { status: 403, body: { message: "Resource not accessible" } };
+  await assert.rejects(() => newPulls().close("self", 12, HEAD), /GitHub refused/);
+  pull.mergeAnswer = { status: 200, body: { state: "open" } };
+  await assert.rejects(() => newPulls().close("self", 12, HEAD), /did not confirm/);
+  // A merged one cannot be "closed".
+  resetPull();
+  pull.pr = { ...pull.pr, state: "closed", merged: true };
+  await assert.rejects(() => newPulls().close("self", 12, HEAD), /already merged/);
 });
 
 test("the OAuth client never reaches a worker, a page or a cookie", async () => {

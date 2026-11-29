@@ -1107,6 +1107,19 @@ export function buildApp(given: AppDeps) {
       res.status(err instanceof PullError ? err.status : 502).json({ error: err instanceof PullError ? err.message : "That could not be done just now." });
     }
   });
+  // Paul's own tap on Close: an open pull request closed without merging, on the commit he was shown.
+  app.post(`${APP_PATH}/api/pulls/:repo/:number/close`, async (req, res) => {
+    appHeaders(res);
+    if (!ownScript(req)) return void res.status(403).json({ error: "refused" });
+    try {
+      const done = await pulls.close(String(req.params.repo ?? ""), String(req.params.number ?? ""), (req.body as { sha?: unknown } | undefined)?.sha);
+      prStates.forget(done.url);
+      tell(done.text);
+      res.json({ ok: true, text: done.text });
+    } catch (err) {
+      res.status(err instanceof PullError ? err.status : 502).json({ error: err instanceof PullError ? err.message : "That could not be done just now." });
+    }
+  });
   // The Spend page: today's figure, where the store can say it went, and the settings Paul may change.
   app.get(`${APP_PATH}/api/spend`, (_req, res) => {
     appHeaders(res);

@@ -1236,6 +1236,10 @@ function pullPane({ repo, number, wrote }) {
             { class: "links" },
             h("button", { class: "btn primary", type: "button", disabled: busy || p.loading || !!v.blocked, onclick: () => void act(`merge:${p.key}`, `/pulls/${encodeURIComponent(repo)}/${number}/merge`, { sha: v.head }, () => void loadPull(repo, number)) }, "Merge"),
             h("button", { class: "btn", type: "button", disabled: busy || p.loading, onclick: () => void loadPull(repo, number) }, p.loading ? "Looking" : "Look again"),
+            p.closing
+              ? h("button", { class: "btn danger", type: "button", disabled: busy || p.loading, onclick: () => void act(`close:${p.key}`, `/pulls/${encodeURIComponent(repo)}/${number}/close`, { sha: v.head }, () => void loadPull(repo, number)) }, "Close without merging")
+              : h("button", { class: "btn", type: "button", disabled: busy || p.loading, onclick: () => { p.closing = true; draw(); } }, "Close"),
+            p.closing ? h("button", { class: "btn quiet", type: "button", onclick: () => { p.closing = false; draw(); } }, "Keep open") : null,
             h("a", { class: "btn", href: v.url, rel: "noopener noreferrer", target: "_blank" }, icon("link"), "On GitHub"),
           ),
           v.conflicts
