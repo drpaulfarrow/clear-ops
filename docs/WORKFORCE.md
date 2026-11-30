@@ -19,6 +19,7 @@ You talk to one bot (Telegram, Discord or WhatsApp). A chief of staff answers qu
 | Prebid questions, module review, release news | Prebid expert | Sourced answers with dates and versions; read-only, never posts or files anything |
 | "Build my CV", "tailor it for this role" | CV writer | Markdown CVs, bios and a facts file kept in a private folder, from facts you supply; asks you questions rather than inventing |
 | GoDaddy records ("what does clearexchange.ai have?", "add a CNAME") | DNS agent | Reads your zones; prepares a change that shows the exact before and after. Nothing is written until you reply `dns apply <id>` |
+| "What's my runway?", "what did I spend on subscriptions last month?" | money analyst | Read-only answers from your bank, card and investment accounts through Synci: balances, spending, subscriptions, runway and debt payoff. It moves, pays and changes nothing, and its reports stay private like the assistant's |
 
 ## Rules of the road
 
