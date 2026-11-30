@@ -1308,11 +1308,11 @@ test("the web app is behind GitHub sign-in for one account, changes nothing but 
   assert.match(routes, /if \(!under\(req\.path, APP_PATH\) \|\| APP_OPEN\.some\(\(p\) => under\(req\.path, p\)\)\) return next\(\);\s*if \(appAuthz\.sessionValid\(deps\.store, req\.headers\.cookie\)\) return next\(\);/);
   // Two routes under /app are not a GET: the one that ends the session, and Paul's own message to the
   // chief (slice 2). Nothing under /app approves, starts, stops or edits anything directly.
-  assert.deepEqual([...routes.matchAll(/app\.(post|put|patch|delete)\(([^,]+),/g)].map((m) => m[2]), ["APP_SIGN_OUT_PATH", "`${APP_PATH}/api/chat`", "`${APP_PATH}/api/approvals`", "`${APP_PATH}/api/jobs/:id/action`", "`${APP_PATH}/api/pulls/:repo/:number/merge`", "`${APP_PATH}/api/chats`", "`${APP_PATH}/api/settings`", "`${APP_PATH}/api/spaces`", "`${APP_PATH}/api/voice`"]);
+  assert.deepEqual([...routes.matchAll(/app\.(post|put|patch|delete)\(([^,]+),/g)].map((m) => m[2]), ["APP_SIGN_OUT_PATH", "`${APP_PATH}/api/chat`", "`${APP_PATH}/api/approvals`", "`${APP_PATH}/api/jobs/:id/action`", "`${APP_PATH}/api/pulls/:repo/:number/merge`", "`${APP_PATH}/api/pulls/:repo/:number/close`", "`${APP_PATH}/api/chats`", "`${APP_PATH}/api/settings`", "`${APP_PATH}/api/spaces`", "`${APP_PATH}/api/voice`"]);
   // Every one of the six that does something is taken from this site's own script only. The sixth
   // (20 Nov 2026) renames or removes one of Paul's own chats and touches nothing else.
   assert.match(routes, /const ownScript = \(req: express\.Request\): boolean => \{[\s\S]*?return !!req\.is\("application\/json"\) && \(origin === undefined \|\| origin === new URL\(config\.publicUrl\)\.origin\) && \(site === undefined \|\| site === "same-origin"\);/);
-  assert.equal((routes.match(/if \(!ownScript\(req\)\) return void res\.status\(403\)/g) ?? []).length, 8);
+  assert.equal((routes.match(/if \(!ownScript\(req\)\) return void res\.status\(403\)/g) ?? []).length, 9); // the ninth, 29 Nov 2026: Close on a pull request
   // The seventh (20 Nov 2026) makes, changes or removes a project space of Paul's own (src/spaces.ts): a
   // name, a chat and some of the repositories the service already manages. It can name no other
   // repository, it starts nothing, touches no job and reaches no model, and it cannot name a
@@ -1501,7 +1501,7 @@ test("the service merges a pull request only on Paul's own tap in the web app, o
   // One module asks GitHub to merge, and one route calls it. No agent, command word, chat message,
   // schedule or other listener can reach it.
   for (const f of files) if (f !== "app-pulls.ts") assert.doesNotMatch(src(f), /merge_method|\/pulls\/\$\{[^}]+\}\/merge/, `${f} must not ask GitHub to merge`);
-  for (const f of files) if (f !== "index.ts") assert.doesNotMatch(src(f), /\bpulls\.merge\(|new AppPulls\(/, `${f} must not reach the app's merge`);
+  for (const f of files) if (f !== "index.ts") assert.doesNotMatch(src(f), /\bpulls\.(merge|close)\(|new AppPulls\(/, `${f} must not reach the app's merge or close`);
   const index = src("index.ts");
   assert.equal((index.match(/\bpulls\.merge\(/g) ?? []).length, 1);
   const route = index.slice(index.indexOf("app.post(`${APP_PATH}/api/pulls/:repo/:number/merge`"), index.indexOf("app.get(`${APP_PATH}/api/jobs/:id`,"));
@@ -1521,7 +1521,13 @@ test("the service merges a pull request only on Paul's own tap in the web app, o
   assert.match(pulls, /const repo = typeof alias === "string" \? this\.managed\(alias\) : undefined;\s*if \(!repo \|\| !Number\.isSafeInteger\(n\) \|\| n < 1\) throw new PullError\(/);
   assert.match(pulls, /if \(typeof sha !== "string" \|\| !SHA\.test\(sha\)\) throw new PullError\("refused", 400\);/);
   assert.match(pulls, /const now = await this\.load\(t, false\);\s*if \(now\.blocked\) throw new PullError\(`Not merged\. \$\{now\.blocked\}`\);\s*if \(now\.head !== sha\) throw new PullError\([^)]*\);\s*const res = await this\.github\(t, `\/pulls\/\$\{t\.number\}\/merge`, \{ method: "PUT", body: JSON\.stringify\(\{ sha, merge_method: "merge" \}\) \}\);/);
-  assert.equal((pulls.match(/method: "(PUT|POST|PATCH|DELETE)"/g) ?? []).length, 1, "one write to GitHub: the merge");
+  assert.equal((pulls.match(/method: "(PUT|POST|PATCH|DELETE)"/g) ?? []).length, 2, "two writes to GitHub: the merge and the close");
+  assert.match(pulls, /method: "PATCH", body: JSON\.stringify\(\{ state: "closed" \}\)/, "the close sets the state to closed and nothing else");
+  assert.match(pulls, /if \(now\.state !== "open"\) throw new PullError\([^\n]*\);\s*if \(now\.head !== sha\) throw new PullError\(/, "a close names the commit shown and only an open pull request");
+  assert.equal((index.match(/\bpulls\.close\(/g) ?? []).length, 1);
+  const closeRoute = index.slice(index.indexOf("app.post(`${APP_PATH}/api/pulls/:repo/:number/close`"), index.indexOf("app.get(`${APP_PATH}/api/spend`"));
+  assert.ok(closeRoute.indexOf("if (!ownScript(req)) return void res.status(403)") > 0, "the close route takes only this site's own script");
+  assert.doesNotMatch(closeRoute, /req\.query|req\.body[^)]*\b(url|repo|pr|owner|slug)\b/);
   assert.doesNotMatch(pulls, /merge_method: "(squash|rebase)"|delete_branch|\/reviews|\/comments|git\/refs/, "no squash, rebase, review, comment or branch deletion");
   assert.match(pulls, /fetch\(`https:\/\/api\.github\.com\/repos\/\$\{t\.owner\}\/\$\{t\.name\}\$\{path\}`/, "GitHub's own API, for that repository, and nowhere else");
   // A job is tied to a pull request only inside the repository it works on: the owner in a report may

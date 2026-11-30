@@ -22,8 +22,10 @@
  *    refuses, and GitHub is given the same commit so it refuses too.
  *  - Nothing is merged that is closed, a draft, in conflict, or has a check that failed or is still
  *    running. Branch protection on GitHub stays the backstop and its refusals are passed on as said.
- *  - It only ever merges (a merge commit, as Paul's own merges are). It never pushes, rebases,
- *    force-pushes, closes, approves, comments or deletes a branch.
+ *  - It writes two things only: a merge (a merge commit, as Paul's own merges are) and, on his own tap on
+ *    Close, closing a pull request that is open (29 Nov 2026). Closing is not deleting: GitHub keeps the
+ *    pull request and its branch and he can reopen it there. It never pushes, rebases, force-pushes,
+ *    approves, comments or deletes a branch.
  *  - Everything read from GitHub is another party's text. It is cut to size, has secrets redacted, and
  *    is sent to the app as plain text, never as HTML.
  *  - The credential is the one the service already holds for that repository. It goes in a header to
@@ -271,6 +273,31 @@ export class AppPulls {
       // The list is read again at the next look, so the merged one leaves it.
       this.lists.delete(t.repo.alias);
       return { text: `Merged pull request #${t.number} on ${t.repo.name} from the app: ${now.title}.${now.redeploys ? " The service redeploys once no job is running." : ""}`, url: t.url };
+    } finally {
+      this.merging.delete(t.url);
+    }
+  }
+
+  /**
+   * Closes the pull request Paul was shown, without merging it, if it is still open and still that commit.
+   * The one other write the service makes to GitHub: it sets the state to closed and nothing else, so the
+   * branch stays and Paul can reopen it on GitHub.
+   */
+  async close(alias: unknown, number: unknown, sha: unknown): Promise<{ text: string; url: string }> {
+    if (typeof sha !== "string" || !SHA.test(sha)) throw new PullError("refused", 400);
+    const t = this.target(alias, number);
+    if (this.merging.has(t.url)) throw new PullError("It is being merged or closed already.");
+    this.merging.add(t.url);
+    try {
+      const now = await this.load(t, false);
+      if (now.state !== "open") throw new PullError(`Not closed. ${now.state === "merged" ? "It is already merged." : "It is already closed."}`);
+      if (now.head !== sha) throw new PullError("Not closed. New commits were pushed since you looked. Look at it again first.");
+      const res = await this.github(t, `/pulls/${t.number}`, { method: "PATCH", body: JSON.stringify({ state: "closed" }) });
+      if (!res.ok) throw new PullError(`Not closed. GitHub refused: ${await this.said(res)}`);
+      const closed = ((await res.json().catch(() => ({}))) as { state?: unknown }).state === "closed";
+      if (!closed) throw new PullError("GitHub did not confirm it was closed. Look at it again.");
+      this.lists.delete(t.repo.alias);
+      return { text: `Closed pull request #${t.number} on ${t.repo.name} from the app without merging: ${now.title}.`, url: t.url };
     } finally {
       this.merging.delete(t.url);
     }
