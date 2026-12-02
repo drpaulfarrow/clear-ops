@@ -4,7 +4,7 @@
  * service runs one short, tool-free call on the cheapest configured model, which returns a tight JSON
  * decision: whether retrieval is needed, which engine and which queries. The service then runs the
  * searches itself (Brave and Exa, src/search.ts) inside a hard budget, tries the other engine once when
- * the first finds nothing, fetches a page only when a figure, quote or date matters, and hands the
+ * the first finds nothing or fails, fetches a page only when a figure, quote or date matters, and hands the
  * results to the answer as fenced, untrusted evidence.
  *
  * The rules behind it (Paul's brief, point 5): retrieve when the answer rests on facts that may have
@@ -13,7 +13,8 @@
  * repositories, which are answered by reading local state and files instead. Never retrieve for the
  * assistant's own mail and calendar work. Brave for news, prices, releases, versions and official
  * pages; Exa for finding companies, people, papers and lookalikes; run the other once if the first
- * returns nothing. At most 3 searches and 2 page fetches per turn, with the refusals in the decision
+ * returns nothing (or fails, so one engine being down does not take the turn with it: the other is
+ * retried once, inside the same budget). At most 3 searches and 2 page fetches per turn, with the refusals in the decision
  * record rather than silent. An empty search is reported as empty and "not found" is said rather than
  * invented.
  *
@@ -90,7 +91,7 @@ export interface RetrievalSearchRecord {
   query: string;
   results: number;
   empty: boolean;
-  /** The engine that found nothing, when this search is the other engine's one retry. */
+  /** The engine that found nothing or failed, when this search is the other engine's one retry. */
   retryOf?: RetrievalEngine;
   error?: string;
 }
@@ -817,7 +818,10 @@ export async function retrieve(request: string, deps: RetrieveDeps = {}): Promis
     const first = await runSearch(search, step.engine, step.query);
     searches.push(first.record);
     if (first.results.length) add(first.results);
-    if (!first.results.length && !first.record.error) {
+    // The other engine is tried once when the first finds nothing or fails: an engine error (a Brave
+    // 402 quota refusal, 30 Nov 2026) must not answer "search failed" while the other engine could
+    // answer. The first search's error stays in its own record; the retry counts against the budget.
+    if (!first.results.length) {
       const other = otherEngine(step.engine);
       if (configured.includes(other)) {
         if (used >= maxSearches()) {

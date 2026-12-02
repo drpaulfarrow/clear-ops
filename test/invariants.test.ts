@@ -1161,8 +1161,11 @@ test("retrieval is a harness decision, budgeted in code and never run on a stron
   assert.match(r, /if \(used >= maxSearches\(\)\) \{[\s\S]{0,200}refusals\.push\(/, "the search budget refuses and records the refusal");
   assert.match(r, /if \(usedF >= maxFetches\(\)\) \{[\s\S]{0,200}refusals\.push\(/, "the fetch budget refuses and records the refusal");
 
-  // The other engine is tried once, and only when the first returned nothing.
-  assert.match(r, /if \(!first\.results\.length && !first\.record\.error\) \{[\s\S]{0,400}otherEngine\(step\.engine\)/, "the other engine is the one fallback");
+  // The other engine is tried once, when the first returned nothing or failed (Paul's request,
+  // 2 December 2026: a Brave 402 quota refusal must not answer "search failed" while Exa could
+  // answer), and only when that other engine is itself configured.
+  assert.match(r, /if \(!first\.results\.length\) \{[\s\S]{0,400}otherEngine\(step\.engine\)/, "the other engine is the one fallback");
+  assert.match(r, /if \(configured\.includes\(other\)\) \{/, "the fallback runs only when the other engine is configured");
 
   // Evidence: cite the source or mark it as memory; an empty search is empty; never invent.
   assert.match(r, /export const EVIDENCE_RULE = /, "the evidence rule exists for prompts");
