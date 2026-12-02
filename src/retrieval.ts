@@ -819,9 +819,8 @@ export async function retrieve(request: string, deps: RetrieveDeps = {}): Promis
     searches.push(first.record);
     if (first.results.length) add(first.results);
     // The other engine is tried once when the first finds nothing or fails: an engine error (a Brave
-    // 402 quota refusal, 30 November 2026) must not leave the turn saying "search failed" while the
-    // other configured engine could answer. The first search's error stays in its own record, the
-    // retry is recorded with retryOf, and the retry counts against the same per-turn budget.
+    // 402 quota refusal, 30 Nov 2026) must not answer "search failed" while the other engine could
+    // answer. The first search's error stays in its own record; the retry counts against the budget.
     if (!first.results.length) {
       const other = otherEngine(step.engine);
       if (configured.includes(other)) {
