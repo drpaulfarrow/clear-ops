@@ -192,6 +192,98 @@ test("a search that fails is reported as a failure, never as a fact", async () =
   assert.ok(!outcome.evidence.includes(BRAVE), "the key is scrubbed");
 });
 
+test("a Brave error retries the other configured engine once, and its results are used", async () => {
+  withKeys();
+  const seen: string[] = [];
+  const outcome = await R.retrieve("What is the latest Prebid.js release?", {
+    decide: async () => ({ needsRetrieval: true, engine: "brave", queries: ["Prebid.js latest release"], reason: "a release changes", source: "model" }),
+    search: async (engine) => {
+      seen.push(engine);
+      // The 30 November 2026 shape: Brave refuses with HTTP 402 (quota exhausted) rather than answering.
+      if (engine === "brave") throw new Error("Brave search failed: HTTP 402: quota exceeded");
+      return [result("Prebid 11.50", "https://github.com/prebid/Prebid.js/releases")];
+    },
+    fetchPage: noFetch,
+    now: NOW,
+  });
+  assert.deepEqual(seen, ["brave", "exa"], "the other engine runs exactly once when the first errors");
+  assert.equal(outcome.record.searches.length, 2);
+  assert.match(outcome.record.searches[0].error ?? "", /402/, "the first search's error is kept in its own record");
+  assert.equal(outcome.record.searches[1].retryOf, "brave", "the retry is recorded with retryOf");
+  assert.equal(outcome.record.searches[1].engine, "exa");
+  assert.equal(outcome.record.searches[1].error, undefined);
+  assert.match(outcome.evidence, /Prebid 11\.50/, "Exa's results are the evidence");
+  assert.match(outcome.evidence, /Some searches failed: brave:/, "the failed first search is still said, not hidden");
+});
+
+test("an Exa error retries Brave once, and Brave's results are used", async () => {
+  withKeys();
+  const seen: string[] = [];
+  const outcome = await R.retrieve("Who are the competitors to TollBit?", {
+    decide: async () => ({ needsRetrieval: true, engine: "exa", queries: ["companies like TollBit"], reason: "entities", source: "model" }),
+    search: async (engine) => {
+      seen.push(engine);
+      if (engine === "exa") throw new Error("Exa search failed: HTTP 429: rate limited");
+      return [result("TollBit alternatives", "https://example.test/tollbit-alt")];
+    },
+    fetchPage: noFetch,
+    now: NOW,
+  });
+  assert.deepEqual(seen, ["exa", "brave"], "the mirror case: the other engine runs exactly once");
+  assert.equal(outcome.record.searches.length, 2);
+  assert.match(outcome.record.searches[0].error ?? "", /429/, "Exa's error is kept in its own record");
+  assert.equal(outcome.record.searches[1].retryOf, "exa", "the retry is recorded with retryOf");
+  assert.equal(outcome.record.searches[1].engine, "brave");
+  assert.match(outcome.evidence, /TollBit alternatives/, "Brave's results are the evidence");
+  assert.match(outcome.evidence, /Some searches failed: exa:/, "the failed first search is still said, not hidden");
+});
+
+test("with only one engine's key set, an error is not retried and the record still says why", async () => {
+  config.search.braveKey = BRAVE;
+  config.search.exaKey = "";
+  try {
+    const seen: string[] = [];
+    const outcome = await R.retrieve("What is the latest Prebid.js release?", {
+      decide: async () => ({ needsRetrieval: true, engine: "brave", queries: ["Prebid.js latest release"], reason: "a release changes", source: "model" }),
+      search: async (engine) => {
+        seen.push(engine);
+        throw new Error("Brave search failed: HTTP 402: quota exceeded");
+      },
+      fetchPage: noFetch,
+      now: NOW,
+    });
+    assert.deepEqual(seen, ["brave"], "no retry: the other engine's key is unset");
+    assert.equal(outcome.record.searches.length, 1);
+    assert.match(outcome.record.searches[0].error ?? "", /402/, "the honest failure record");
+    assert.equal(outcome.record.searches[0].retryOf, undefined);
+    assert.match(outcome.evidence, /search failed/);
+    assert.match(outcome.evidence, /say plainly that the search could not be run/);
+  } finally {
+    withKeys();
+  }
+});
+
+test("the error retry counts against the per-turn search budget, and is refused at the cap", async () => {
+  withKeys();
+  const seen: string[] = [];
+  const outcome = await R.retrieve("compare the latest prices and releases of three vendors", {
+    decide: async () => ({ needsRetrieval: true, engine: "brave", queries: ["one", "two", "three"], reason: "current facts", source: "model" }),
+    search: async (engine) => {
+      seen.push(engine);
+      if (engine === "brave") throw new Error("Brave search failed: HTTP 402: quota exceeded");
+      return [result("r", `https://example.test/${engine}`)];
+    },
+    fetchPage: noFetch,
+    now: NOW,
+  });
+  // brave "one" errors and the exa retry runs (2 of the budget spent); brave "two" errors and its exa
+  // retry is refused at the cap; "three" is refused before it starts, exactly as an ordinary search is.
+  assert.deepEqual(seen, ["brave", "exa", "brave"], "only the budget's worth of searches ran");
+  assert.equal(outcome.record.searches.length, config.retrieval.maxSearches);
+  assert.ok(outcome.record.refusals.some((r) => /budget: the exa retry for "two" was refused/.test(r)), "the retry is refused with the existing budget line");
+  assert.ok(outcome.record.refusals.some((r) => /budget: the brave search for "three" was refused/.test(r)), "the next query is refused as before");
+});
+
 test("a provider failure in the decision step surfaces as a plain message, not an invented fact", async () => {
   withKeys();
   const outcome = await R.retrieve("What is the latest Prebid.js release?", {
