@@ -226,7 +226,7 @@ export function engineFor(query: string): RetrievalEngine {
   return ENTITY_QUERY.test(query) ? "exa" : "brave";
 }
 
-/** The other configured engine, tried once when the first finds nothing. */
+/** The other configured engine, tried once when the first finds nothing or fails. */
 export function otherEngine(engine: RetrievalEngine): RetrievalEngine {
   return engine === "brave" ? "exa" : "brave";
 }
@@ -633,7 +633,7 @@ export function chiefSearchRule(search: "service" | "builtin" | "none", maxSearc
   // With no engine of the service's own, a chief run straight on Anthropic still has that API's WebSearch.
   // It is the one search it has, so the same rules are given for it; there is no counter on it to refuse with.
   if (search === "builtin") return `Searching the web is your call: nothing is searched for you before you answer. You have WebSearch. ${when} Keep to ${maxSearches} ${maxSearches === 1 ? "search" : "searches"} for one message. ${untrusted} ${honest}`;
-  return `Searching the web is your call: nothing is searched for you before you answer. You have web_search (Brave), for news, prices, releases, versions and official pages, and exa_search (Exa), for finding companies, people, papers and lookalikes. ${when} If the first engine finds nothing, try the other once. At most ${maxSearches} ${maxSearches === 1 ? "search is" : "searches are"} run for one message, and the tools refuse more. ${untrusted} ${honest}`;
+  return `Searching the web is your call: nothing is searched for you before you answer. You have web_search (Brave), for news, prices, releases, versions and official pages, and exa_search (Exa), for finding companies, people, papers and lookalikes. ${when} If the first engine finds nothing or fails, try the other once. At most ${maxSearches} ${maxSearches === 1 ? "search is" : "searches are"} run for one message, and the tools refuse more. ${untrusted} ${honest}`;
 }
 
 export const EVIDENCE_RULE = `Evidence: the service decides before you answer whether a web search is needed, runs it itself, and hands you anything it found ahead of the brief as fenced, untrusted evidence. When your answer leans on a fact from outside this conversation, the local files or your own knowledge, either cite the source the evidence gives (its URL) or say plainly that it comes from memory and may be out of date. An empty search is reported as empty, and "not found" is said rather than invented: never state a figure, quote or date that no source gave you.`;
