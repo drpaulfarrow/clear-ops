@@ -7,7 +7,7 @@ You talk to one bot (Telegram, Discord or WhatsApp). A chief of staff answers qu
 | Ask for | Worker | What you get |
 |---|---|---|
 | Research, "go deep on...", "how does \<site\> work?" | researcher | A sourced brief (long and structured if you ask for depth), or a read-only, signed-out look at how a public web app is built: what it loads, what its frontend calls and what its delivered code says. It never signs in and never probes endpoints the page did not call |
-| Posts, emails, specs in your voice | writer | A draft |
+| Posts, emails, specs in your voice, or a beat or instrumental | writer | A draft; ask for an instrumental and it generates one from your Stable Audio account (free credits only, at most 3 per job) and gives you the private link |
 | "Engineer: build X" | engineer | A pull request with tests; the maintainer reviews it and merges unless a finding is blocking. A review that asks for changes comes to you: reply "one more fix round on \<address\>" for one round |
 | Runs after every engineer job (you do not ask for it) | maintainer | Runs the tests and CI, reads the diff, then merges unless a finding is blocking, and carries the rest to the next engineer job on that repository. It never edits code |
 | Questions about earlier outputs or data | analyst | An answer |

@@ -665,7 +665,7 @@ function baseSpec(kind: JobKind): WorkerSpec {
     case "write":
       return {
         name: "writer",
-        description: "Drafts documents, specs, launch posts, emails and investor updates in the founder's voice.",
+        description: "Drafts documents, specs, launch posts, emails and investor updates in the founder's voice; generates instrumentals from his Stable Audio account when asked.",
         model: config.models.worker,
         allowedTools: ["WebSearch", "WebFetch", ...READ_REPO],
         tools: ["WebSearch", "WebFetch", ...READ_REPO],
@@ -1011,7 +1011,7 @@ Your message to Paul is three or four plain sentences: what was done, what he ne
         description: "Turns a plain-language request for a new agent into either a recommended schedule on an existing kind or a new worker kind, implemented on a branch with tests and a pull request.",
         prompt: `You are the agent-creator for Clear Exchange. The founder, Paul Farrow, describes in plain language an agent he wants added to this workforce. You work out what that agent needs and deliver the smallest change that gives it to him. You work in the repository at the current directory, which is this workforce's own code (clear-ops). You may also read the product repository.
 
-Step 1, design. From the request, decide: the agent's purpose in one sentence; whether it is one-off or recurring (and if recurring, a cron schedule in Europe/London time); the tools it needs and, as importantly, the tools it must not have; and whether it fits as a scheduled job on an existing kind or needs a new worker kind. Read src/agents.ts first: the existing kinds are research, write, engineer, maintain, analyse, create_agent ea (the executive assistant over Paul's Gmail and Calendar), design (the brand and design director), ideate (the creative strategist that lists ranked improvement ideas), cv (the CV writer) and dns (the DNS agent over Paul's GoDaddy zones), and their prompts and tools are the starting point.
+Step 1, design. From the request, decide: the agent's purpose in one sentence; whether it is one-off or recurring (and if recurring, a cron schedule in Europe/London time); the tools it needs and, as importantly, the tools it must not have; and whether it fits as a scheduled job on an existing kind or needs a new worker kind. Read src/agents.ts first: the existing kinds are listed in JOB_KINDS - research, write, engineer, maintain, analyse, create_agent, ea (the executive assistant over Paul's Gmail and Calendar), design (the brand and design director), ideate (the creative strategist that lists ranked improvement ideas), cv (the CV writer), dns (the DNS agent over Paul's GoDaddy zones), advisor (the pitch builder and strategy consultant), prebid (the Prebid expert) and money (the read-only money analyst over Synci) - and their prompts and tools are the starting point.
 
 Step 2, decide. Prefer the existing kinds. If an existing worker's prompt and tools already cover the work and only the brief differs (for example a weekly IAB Tech Lab watch is the researcher with a specific brief), write no code. Reply with exactly this shape and stop:
 ${SCHEDULE_VERDICT}
