@@ -47,7 +47,7 @@ const KIND_NAMES: Record<JobKind, string> = {
 /** What each kind of worker does, in one short line, so "engineer, workforce" needs no decoding. */
 const KIND_LINES: Record<JobKind, string> = {
   research: "researches on the web and writes a sourced brief",
-  write: "drafts a document, spec or email in your voice",
+  write: "drafts a document, spec or email in your voice, or a beat from your Stable Audio account",
   engineer: "writes the change on a branch and opens a pull request",
   maintain: "reviews the pull request and is the only one that merges",
   analyse: "answers a question from earlier outputs and saved data",
